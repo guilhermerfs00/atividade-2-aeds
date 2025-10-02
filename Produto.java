@@ -51,6 +51,42 @@ public class Produto {
         return custo + margem;
     }
     
+    /**
+     * Alias para getPrecoFinal() - mantém compatibilidade com código existente.
+     * @return Preço de venda do produto
+     */
+    public double valorDeVenda() {
+        return getPrecoFinal();
+    }
+    
+    /**
+     * Cria um produto a partir de uma linha de texto do arquivo.
+     * Formato esperado: "tipo;descrição;custo;margem[;validade]"
+     * @param linha Linha de texto com dados do produto
+     * @return Produto criado a partir dos dados
+     */
+    public static Produto criarDoTexto(String linha) {
+        String[] partes = linha.split(";");
+        
+        if (partes.length < 4) {
+            throw new IllegalArgumentException("Formato de linha inválido: " + linha);
+        }
+        
+        String tipo = partes[0].trim();
+        String descricao = partes[1].trim();
+        double custo = Double.parseDouble(partes[2].trim());
+        double margem = Double.parseDouble(partes[3].trim());
+        
+        if (partes.length >= 5 && !partes[4].trim().isEmpty()) {
+            // Produto com data de validade
+            LocalDate validade = LocalDate.parse(partes[4].trim(), DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            return new Produto(tipo, descricao, custo, margem, validade);
+        } else {
+            // Produto sem data de validade
+            return new Produto(tipo, descricao, custo, margem);
+        }
+    }
+    
     // Getters
     public String getTipo() {
         return tipo;

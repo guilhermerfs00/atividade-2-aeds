@@ -1,8 +1,10 @@
 import java.nio.charset.Charset;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Scanner;
 import java.io.File;
 import java.io.IOException;
@@ -176,7 +178,7 @@ public class App {
     	Boolean localizado = false;
     	
     	for (int i = 0; (i < quantosProdutos && !localizado); i++) {
-        	if (produtosCadastrados[i].descricao.equals(pesquisado)) {
+        	if (produtosCadastrados[i].getDescricao().equals(pesquisado)) {
         		produto = produtosCadastrados[i];
         		localizado = true;
         	}
@@ -212,7 +214,108 @@ public class App {
      *  Em caso de não encontrar nenhum pedido, imprime uma mensagem padrão */
     static void localizarPedidosPorData() {
         
-    	// TODO
+        cabecalho();
+        System.out.println("=== LOCALIZAÇÃO DE PEDIDOS POR DATA ===\n");
+        
+        // Solicitar a data ao usuário
+        System.out.print("Digite a data (dd/MM/yyyy): ");
+        String dataStr = teclado.nextLine();
+        
+        try {
+            LocalDate dataProcurada = LocalDate.parse(dataStr, DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            
+            // Verificar se temos pedidos ordenados por data disponíveis
+            if (pedidosOrdenadosPorData == null || pedidosOrdenadosPorData.length == 0) {
+                System.out.println("Criando ordenação otimizada por data...");
+                
+                // Criar uma cópia dos pedidos e ordená-los por data
+                pedidosOrdenadosPorData = new Pedido[quantPedidos];
+                System.arraycopy(pedidosCadastrados, 0, pedidosOrdenadosPorData, 0, quantPedidos);
+                
+                // Usar heapsort com comparador por data para ordenação
+                IOrdenator<Pedido> ordenadorData = new Heapsort<>();
+                ordenadorData.setComparador(new ComparadorPorData());
+                pedidosOrdenadosPorData = ordenadorData.ordenar(pedidosOrdenadosPorData);
+                
+                System.out.printf("Ordenação concluída em %.2f ms%n%n", ordenadorData.getTempoOrdenacao());
+            }
+            
+            // Realizar busca binária otimizada
+            List<Pedido> pedidosEncontrados = buscarPedidosPorData(dataProcurada);
+            
+            // Exibir resultados
+            if (pedidosEncontrados.isEmpty()) {
+                System.out.println("Nenhum pedido encontrado para a data " + dataStr);
+            } else {
+                System.out.printf("Encontrado(s) %d pedido(s) para a data %s:%n%n", 
+                                pedidosEncontrados.size(), dataStr);
+                
+                for (int i = 0; i < pedidosEncontrados.size(); i++) {
+                    System.out.printf("%02d - %s%n%n", (i + 1), pedidosEncontrados.get(i).toString());
+                }
+            }
+            
+        } catch (Exception e) {
+            System.out.println("Formato de data inválido. Use o formato dd/MM/yyyy.");
+        }
+    }
+    
+    /**
+     * Busca pedidos por data usando busca binária no array ordenado.
+     * @param dataProcurada Data a ser procurada
+     * @return Lista de pedidos encontrados na data
+     */
+    private static List<Pedido> buscarPedidosPorData(LocalDate dataProcurada) {
+        List<Pedido> encontrados = new ArrayList<>();
+        
+        // Encontrar o primeiro pedido com a data usando busca binária
+        int indice = buscaBinariaData(dataProcurada);
+        
+        if (indice != -1) {
+            // Encontrar todos os pedidos com a mesma data
+            // Primeiro, voltar para o início dos pedidos com esta data
+            int inicio = indice;
+            while (inicio > 0 && pedidosOrdenadosPorData[inicio - 1].getDataPedido().equals(dataProcurada)) {
+                inicio--;
+            }
+            
+            // Depois, avançar coletando todos os pedidos com esta data
+            int atual = inicio;
+            while (atual < pedidosOrdenadosPorData.length && 
+                   pedidosOrdenadosPorData[atual].getDataPedido().equals(dataProcurada)) {
+                encontrados.add(pedidosOrdenadosPorData[atual]);
+                atual++;
+            }
+        }
+        
+        return encontrados;
+    }
+    
+    /**
+     * Realiza busca binária por data no array de pedidos ordenados.
+     * @param dataProcurada Data a ser procurada
+     * @return Índice de um pedido com a data procurada, ou -1 se não encontrado
+     */
+    private static int buscaBinariaData(LocalDate dataProcurada) {
+        int esquerda = 0;
+        int direita = pedidosOrdenadosPorData.length - 1;
+        
+        while (esquerda <= direita) {
+            int meio = esquerda + (direita - esquerda) / 2;
+            LocalDate dataMeio = pedidosOrdenadosPorData[meio].getDataPedido();
+            
+            int comparacao = dataMeio.compareTo(dataProcurada);
+            
+            if (comparacao == 0) {
+                return meio; // Encontrou
+            } else if (comparacao < 0) {
+                esquerda = meio + 1;
+            } else {
+                direita = meio - 1;
+            }
+        }
+        
+        return -1; // Não encontrado
     }
     
     static int exibirMenuOrdenadores() {
@@ -249,7 +352,54 @@ public class App {
      *  Ao final, exibe o tempo total gasto no processo de ordenação, em ms. */
     static void ordenarPedidos(){
     	
-    	// TODO
+    	cabecalho();
+    	System.out.println("=== ORDENAÇÃO DE PEDIDOS ===\n");
+    	
+    	// Menu para escolher o algoritmo de ordenação
+    	int opcaoOrdenador = exibirMenuOrdenadores();
+    	if (opcaoOrdenador == 0) return;
+    	
+    	// Menu para escolher o critério de ordenação
+    	int opcaoComparador = exibirMenuComparadores();
+    	if (opcaoComparador < 1 || opcaoComparador > 3) return;
+    	
+    	// Configurar o algoritmo de ordenação
+    	switch (opcaoOrdenador) {
+    		case 1 -> ordenador = new Bolha<>();
+    		case 2 -> ordenador = new Insercao<>();
+    		case 3 -> ordenador = new Selecao<>();
+    		case 4 -> ordenador = new Mergesort<>();
+    		case 5 -> ordenador = new Heapsort<>();
+    		default -> {
+    			System.out.println("Opção inválida!");
+    			return;
+    		}
+    	}
+    	
+    	// Configurar o comparador
+    	switch (opcaoComparador) {
+    		case 1 -> ordenador.setComparador(new ComparadorPorCodigo());
+    		case 2 -> ordenador.setComparador(new ComparadorPorData());
+    		case 3 -> ordenador.setComparador(new ComparadorPorValor());
+    	}
+    	
+    	// Fazer uma cópia do array para não alterar o original
+    	Pedido[] pedidosParaOrdenar = new Pedido[quantPedidos];
+    	System.arraycopy(pedidosCadastrados, 0, pedidosParaOrdenar, 0, quantPedidos);
+    	
+    	// Realizar a ordenação
+    	System.out.println("\nIniciando ordenação...");
+    	Pedido[] pedidosOrdenados = ordenador.ordenar(pedidosParaOrdenar);
+    	
+    	// Atualizar o array principal com os dados ordenados
+    	System.arraycopy(pedidosOrdenados, 0, pedidosCadastrados, 0, quantPedidos);
+    	
+    	// Exibir estatísticas da ordenação
+    	System.out.println("\n=== ESTATÍSTICAS DA ORDENAÇÃO ===");
+    	System.out.printf("Tempo de ordenação: %.2f ms%n", ordenador.getTempoOrdenacao());
+    	System.out.printf("Número de comparações: %d%n", ordenador.getComparacoes());
+    	System.out.printf("Número de movimentações: %d%n", ordenador.getMovimentacoes());
+    	System.out.println("Ordenação concluída com sucesso!");
     }
 
     static void embaralharPedidos(){
