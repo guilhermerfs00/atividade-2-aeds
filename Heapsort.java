@@ -75,6 +75,7 @@ public class Heapsort<T extends Comparable<T>> implements IOrdenator<T> {
         int filho = getMaiorFilho(tmp, i, tamHeap);
 
 	    if(comparador.compare(tmp[i], tmp[filho]) < 0) {
+		    comparacoes++;
 		    maior = filho;
 	    }
 	    if (maior != i) {
@@ -90,6 +91,7 @@ public class Heapsort<T extends Comparable<T>> implements IOrdenator<T> {
 		int filho;
 
 		if (2*i == tamHeap || (comparador.compare(tmp[2*i], tmp[2*i+1]) > 0)) {
+        	comparacoes++;
         	filho = 2*i;
       	} else {
         	filho = 2*i + 1;

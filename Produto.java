@@ -110,11 +110,12 @@ public class Produto {
     
     @Override
     public String toString() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(String.format("NOME: %s: R$ %.2f", descricao, getPrecoFinal()));
         if (validadeMaxima != null) {
-            return String.format("%s - %s (R$ %.2f) - Validade: %s", 
-                tipo, descricao, getPrecoFinal(), validadeMaxima.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
-        } else {
-            return String.format("%s - %s (R$ %.2f)", tipo, descricao, getPrecoFinal());
+            sb.append("\nVálido até: ")
+              .append(validadeMaxima.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
         }
+        return sb.toString();
     }
 }

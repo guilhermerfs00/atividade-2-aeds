@@ -98,7 +98,7 @@ public class App {
     	} catch (IOException excecaoArquivo) {
     		produtosCadastrados = null;
     	} finally {
-    		arquivo.close();
+    		if (arquivo != null) arquivo.close();
     	}
     	
     	return produtosCadastrados;
@@ -136,7 +136,7 @@ public class App {
     	} catch (IOException excecaoArquivo) {
     		pedidosCadastrados = null;
     	} finally {
-    		arquivo.close();
+    		if (arquivo != null) arquivo.close();
     	}
     	
     	return pedidosCadastrados;
@@ -416,8 +416,9 @@ public class App {
         }
     }
     
-    public static void main(String[] args) {
+    public static void main(String[] args) throws java.io.UnsupportedEncodingException {
 		
+    	System.setOut(new java.io.PrintStream(System.out, true, "UTF-8"));
     	teclado = new Scanner(System.in, Charset.forName("UTF-8"));
         
     	nomeArquivoDados = "produtos.txt";
